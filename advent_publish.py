@@ -3,12 +3,13 @@
 import hashlib
 import json
 import os
+import random
 import sys
 import urllib.request
 from datetime import datetime, date, time, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
-from generate import normalize, unique_occurrences, DIRS
+from generate import normalize, unique_occurrences, candidates, ALL_DIRS, DIRS
 
 ROOT = Path(__file__).resolve().parent
 FIRST = date(2026, 12, 1)
@@ -56,6 +57,48 @@ def validate(data):
         p=data[key]
         print(f'{key}: {p["label"]} | {p["rows"]} × {p["cols"]} | {len(p["words"])} szó | {p["board"].count("")} üres mező',flush=True)
 
+def fill_decoys(p):
+    """Fill unused cells without introducing another occurrence of any target word."""
+    original = p["board"]
+    filler = [i for i, ch in enumerate(original) if ch == ""]
+    filler_set = set(filler)
+    rows, cols = p["rows"], p["cols"]
+    words, paths = p["words"], {w:tuple(q) for w,q in p["paths"].items()}
+    used = {i for q in paths.values() for i in q}
+    require(not (used & filler_set))
+    # Every potential accidental word involving a filler position is a constraint.
+    by_cell = {i:[] for i in filler}
+    for w in words:
+        for q in candidates(w,rows,cols,ALL_DIRS):
+            if not any(i in filler_set for i in q):
+                continue
+            if any(original[i] and original[i]!=ch for i,ch in zip(q,w)):
+                continue
+            for i,ch in zip(q,w):
+                if i in filler_set:
+                    by_cell[i].append((q,w,ch))
+    rng = random.Random("advent-decoys:"+p["id"])
+    alphabet = "AÁBCDEÉFGHIÍJKLMNOÓÖŐPQRSTUÚÜŰVWXYZ"
+    for attempt in range(128):
+        board = list(original)
+        order = list(filler)
+        rng.shuffle(order)
+        for i in order:
+            forbidden = {ch for q,w,ch in by_cell[i]
+                         if all(j==i or board[j]==c for j,c in zip(q,w))}
+            choices = [ch for ch in alphabet if ch not in forbidden]
+            if not choices:
+                break
+            board[i] = rng.choice(choices)
+        else:
+            require(all(board))
+            require(unique_occurrences(board,words,paths,rows,cols))
+            require("".join(ch for i,ch in enumerate(board)
+                            if i not in used and i not in filler_set)==p["answerNormalized"])
+            # Preserve the ID so existing local game progress remains compatible.
+            return {**p,"board":board,"fillerIndices":filler}
+    raise ValueError("A kitöltőbetűk ütközésmentes elhelyezése sikertelen.")
+
 def released_key(now):
     if now.year != 2026:
         return None
@@ -89,6 +132,8 @@ def main():
     try:
         data=json.loads(raw)
         validate(data)
+        data={key:fill_decoys(p) for key,p in data.items()}
+        print(f'Kitöltőbetűk: {sum(bool(p["fillerIndices"]) for p in data.values())} feladvány, {sum(len(p["fillerIndices"]) for p in data.values())} mező. Minden rácsban egyértelmű szavak és helyes aranyszínű megfejtés.',flush=True)
     except Exception:
         # Never print secret values or exception text containing the secret.
         raise ValueError("A titkos csomag validációja sikertelen. Ellenőrizd a teljes csomagot.") from None
