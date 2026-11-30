@@ -17,12 +17,12 @@
   .panel[aria-label="Játéktábla"]{padding:8px 2px 10px;border-radius:12px}
   .panel[aria-label="Játéktábla"] .top,.panel[aria-label="Játéktábla"] .hint,.panel[aria-label="Játéktábla"] .status,.panel[aria-label="Játéktábla"] .progress{margin-left:6px;margin-right:6px}
   .board{width:100%;max-width:none;gap:1px;container-type:inline-size}
-  .cell{border-radius:4px;aspect-ratio:1 / 1.18;font-size:clamp(.65rem,calc(78vw / var(--cols,10)),1.9rem);font-size:clamp(.65rem,calc(82cqw / var(--cols,10)),1.9rem)}
+  .cell{border-radius:4px;aspect-ratio:1 / 1.18;font-size:clamp(.5rem,calc(94vw / var(--cols,10) - 1px),2.3rem);font-size:clamp(.5rem,calc(96cqw / var(--cols,10) - 1px),2.3rem)}
   .words{grid-template-columns:repeat(2,minmax(0,1fr))}
   .words li{font-size:.95rem;padding:10px;line-height:1.2}
   .tick{width:14px;height:14px;flex:none}
 }
-.words li{min-width:0}.words .word-label{min-width:0;max-width:100%;overflow-wrap:anywhere;word-break:normal;white-space:normal;flex:1 1 auto}
+.words li{min-width:0}.words .word-label{display:block;min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;flex:1 1 0}
 </style>
 </head>
 <body>
@@ -57,7 +57,34 @@ $('title').textContent=puzzle.title;document.title=puzzle.title;$('label').textC
 board.style.gridTemplateColumns=`repeat(${puzzle.cols},minmax(0,1fr))`;
 board.style.setProperty('--cols',String(puzzle.cols));
 const cells=puzzle.board.map((letter,i)=>{const b=document.createElement('button');b.type='button';b.className='cell';b.textContent=letter;b.dataset.index=i;b.setAttribute('aria-label',`${Math.floor(i/puzzle.cols)+1}. sor, ${i%puzzle.cols+1}. oszlop: ${letter}`);board.append(b);return b;});
-const items=new Map();for(const word of puzzle.words){const li=document.createElement('li'),tick=document.createElement('span');tick.className='tick';tick.setAttribute('aria-hidden','true');const label=document.createElement('span');label.className='word-label';label.textContent=word;li.append(tick,label);$('words').append(li);items.set(word,{li,tick});}
+const items=new Map();for(const word of puzzle.words){const li=document.createElement('li'),tick=document.createElement('span');tick.className='tick';tick.setAttribute('aria-hidden','true');const label=document.createElement('span');label.className='word-label';label.textContent=word;li.append(tick,label);$('words').append(li);items.set(word,{li,tick,label});}
+// Keep every search word on a single line, fitting the actual available width.
+function fitWordLabels(){
+  for(const {label} of items.values()){
+    label.style.fontSize='';
+    if(!label.clientWidth||label.scrollWidth<=label.clientWidth)continue;
+    let low=1,high=parseFloat(getComputedStyle(label).fontSize);
+    for(let i=0;i<12;i++){
+      const size=(low+high)/2;
+      label.style.fontSize=size+'px';
+      if(label.scrollWidth<=label.clientWidth)low=size;
+      else high=size;
+    }
+    label.style.fontSize=Math.floor(low*10)/10+'px';
+  }
+}
+let lastWordsWidth=-1;
+function resizeWordLabels(){
+  const width=$('words').getBoundingClientRect().width;
+  if(width!==lastWordsWidth){lastWordsWidth=width;fitWordLabels();}
+}
+resizeWordLabels();
+window.addEventListener('resize',fitWordLabels);
+if(typeof ResizeObserver!=='undefined'){
+  const wordObserver=new ResizeObserver(resizeWordLabels);
+  wordObserver.observe($('words'));
+}
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitWordLabels);
 function path(a,b){if(a===null||b===null)return [];const ar=Math.floor(a/puzzle.cols),ac=a%puzzle.cols,br=Math.floor(b/puzzle.cols),bc=b%puzzle.cols,dr=br-ar,dc=bc-ac;if(dr&&dc&&Math.abs(dr)!==Math.abs(dc))return [];return Array.from({length:Math.max(Math.abs(dr),Math.abs(dc))+1},(_,i)=>(ar+i*Math.sign(dr))*puzzle.cols+ac+i*Math.sign(dc));}
 function highlight(a=null,b=null){const p=new Set(path(a,b));cells.forEach((c,i)=>c.classList.toggle('selected',p.has(i)));}
 function render(){const used=new Set([...found].flatMap(w=>puzzle.paths[w]));const all=found.size===puzzle.words.length;cells.forEach((c,i)=>{c.classList.toggle('found',used.has(i));c.classList.toggle('remaining',all&&!used.has(i));});for(const [w,{li,tick}] of items){li.classList.toggle('done',found.has(w));tick.textContent=found.has(w)?'✓':'';li.setAttribute('aria-label',w+(found.has(w)?', megtalálva':''));}$('count').textContent=`${found.size} / ${puzzle.words.length} szó megtalálva`;$('bar').style.width=`${100*found.size/puzzle.words.length}%`;$('progress').setAttribute('aria-valuemax',puzzle.words.length);$('progress').setAttribute('aria-valuenow',found.size);$('answerPanel').hidden=!all||solved;$('success').hidden=!solved;$('finalTime').textContent=puzzle.timer?'Eltelt idő: '+formatTime(seconds()):'';updateTime();}
