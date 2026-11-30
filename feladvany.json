@@ -1,0 +1,10 @@
+{
+  "cim": "Karácsonyi szókereső",
+  "feladvany_azonosito": "2026-12-01",
+  "szavak": ["karácsony", "doboz", "fenyő", "ablak", "dísz", "család", "ajándék"],
+  "megfejtes": "Mátyás király",
+  "nehezseg": "medium",
+  "mag": 42,
+  "ido_mero": true,
+  "gratulacio": "Gratulálok! Ügyesen megtaláltad az összes szót és megfejtetted a karácsonyi rejtvényt!"
+}
