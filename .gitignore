@@ -1,3 +1,5 @@
 dist/
 __pycache__/
 *.pyc
+ADVENT_PUZZLES_2026.txt
+advent_work/

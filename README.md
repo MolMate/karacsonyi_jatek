@@ -1,3 +1,5 @@
+> **2026-os adventi üzemmód:** a napi publikálás új leírása: [ADVENT_README.md](ADVENT_README.md). A korábbi kézi konfigurációs útmutató az eredeti üzemmódhoz tartozik.
+
 # Karácsonyi szókereső
 
 Ingyenes, statikus, mobilbarát szókereső GitHub Pages-re. A játékosok nem regisztrálnak; egymástól függetlenül játszanak. A játékban nincs feladványszerkesztő, adminfelület, adatbázis vagy szerveroldali API.
