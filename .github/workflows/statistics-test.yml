@@ -1,0 +1,12 @@
+name: Statisztika izolációs tesztje
+on:
+  push:
+    branches: ['feature/minimal-statistics']
+permissions:
+  contents: read
+jobs:
+  analytics:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node test_statistics.cjs

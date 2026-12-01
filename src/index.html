@@ -44,9 +44,10 @@
 </main><footer><span id="label"></span> · Kellemes ünnepeket!<br>Az időmérő csak tájékoztató jellegű, nincs időkorlát.<details class="privacy"><summary>Adatvédelmi és technikai tájékoztató</summary>
 <p>A karácsonyi szókereső ingyenes, regisztráció nélkül használható közösségi játék. A játék nem kér nevet, e-mail-címet, telefonszámot vagy helyadatot. A beírt megfejtést a böngésző ellenőrzi; a játék eredményei nem kerülnek központi adatbázisba.</p>
 <p><strong>Helyi játékmentés:</strong> a megtalált szavak, az eltelt játékidő és a teljesítési állapot a saját böngésződ helyi tárhelyén (localStorage) maradnak, hogy később folytathasd a játékot. A mentésnek nincs automatikus lejárata. Az üzemeltető nem kapja meg ezeket az adatokat. A mentést a böngésző webhelyadatainak törlésével távolíthatod el.</p>
-<p>A játék nem alkalmaz reklámokat, látogatottságmérést vagy marketingcélú követőkódokat.</p>
+<p>A játék nem alkalmaz reklámokat vagy marketingcélú követőkódokat. A válasz és a helyi játékmentés nem kerül továbbításra.</p>
+<div id="stats-info" hidden><p><strong>Választható látogatottságmérés:</strong> hozzájárulás esetén a játék megnyitását, elindítását, sikeres befejezését és a megoldási idő kategóriáját továbbítjuk a GoatCounter szolgáltatásnak, kizárólag összesített statisztikai célból. A választás nem feltétele a játéknak. Nem küldünk beírt megfejtést vagy játékosazonosítót, és a mérés nem használ követősütit. A szolgáltató az IP-címet és a böngésző technikai adatait átmenetileg kezelheti. <a href="https://www.goatcounter.com/help/privacy" target="_blank" rel="noopener noreferrer">A szolgáltató adatkezelése</a>. A hozzájárulást a láblécben bármikor visszavonhatod; a korábbi összesített adatokat ez nem törli.</p></div>
 <p><strong>Tárhely:</strong> a weboldalt a GitHub Pages szolgáltatja. A GitHub az oldal megnyitásakor biztonsági célból naplózza és tárolja a látogatók IP-címét. További információ: <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener noreferrer">GitHub adatvédelmi tájékoztatója</a>.</p>
-</details></footer>
+</details><div id="stats-choice" hidden style="margin:12px auto;max-width:640px"><p id="stats-question">Hozzájárulsz a választható, sütimentes játékstatisztikához? <a href="#stats-info" id="stats-more">Tájékoztató</a></p><button type="button" id="stats-yes">Engedélyezem</button> <button type="button" id="stats-no">Nem kérem</button><button type="button" id="stats-withdraw" hidden>Statisztika kikapcsolása</button></div></footer>
 <script>
 'use strict';
 const puzzle = /*__PUZZLE__*/;
@@ -57,7 +58,7 @@ let found=new Set(), elapsed=0, startedAt=null, solved=false, anchor=null, point
 try {const saved=JSON.parse(localStorage.getItem(key)||'null');if(saved){found=new Set((Array.isArray(saved.found)?saved.found:[]).filter(w=>puzzle.words.includes(w)));elapsed=Math.max(0,Number(saved.elapsed)||0);solved=Boolean(saved.solved)&&found.size===puzzle.words.length;}}catch(e){}
 const seconds=()=>Math.floor(elapsed+(startedAt===null?0:(Date.now()-startedAt)/1000));
 function save(){try{localStorage.setItem(key,JSON.stringify({found:[...found],elapsed:seconds(),solved}));}catch(e){}}
-function startClock(){if(!solved&&startedAt===null)startedAt=Date.now();}
+function startClock(){if(!solved&&startedAt===null){startedAt=Date.now();try{window.dispatchEvent(new Event('kari-stat-start'));}catch(e){}}}
 function stopClock(){elapsed=seconds();startedAt=null;}
 function formatTime(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
 function updateTime(){$('timer').textContent=puzzle.timer?'⏱ '+formatTime(seconds()):'';}
@@ -118,6 +119,7 @@ function checkAnswer(){
   if(answer!==puzzle.answerNormalized){answerFeedback('Sajnos nem ez a helyes megfejtés. Próbáld újra!');return;}
   answerFeedback('Gratulálok! Helyes megfejtés!',false);
   stopClock();solved=true;render();save();
+  try{window.dispatchEvent(new CustomEvent('kari-stat-solved',{detail:seconds()}));}catch(e){}
   $('success').scrollIntoView({behavior:'auto',block:'nearest'});
   celebrate();
 }
@@ -126,4 +128,62 @@ $('answerInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposi
 $('answerInput').addEventListener('input',()=>answerFeedback('',false));
 $('reset').addEventListener('click',()=>{if((found.size||startedAt!==null||solved)&&!confirm('Biztosan újrakezded a feladványt?'))return;found.clear();elapsed=0;startedAt=null;solved=false;anchor=null;pointer=null;highlight();status();$('answerInput').value='';answerFeedback('',false);render();save();});
 setInterval(()=>{updateTime();if(startedAt!==null)save();},1000);window.addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden){stopClock();save();}});document.addEventListener('pointerdown',e=>{if(e.target.closest('#answerPanel'))startClock();});$('answerInput').addEventListener('focus',startClock);render();
+</script><script id="optional-statistics">
+/* Optional analytics: isolated from game logic, disabled until configured. */
+(function(){
+  'use strict';
+  try {
+    const endpoint = ''; // Set only to the owner's verified https://ACCOUNT.goatcounter.com/count
+    if(!/^https:\/\/[a-z0-9][a-z0-9-]*\.goatcounter\.com\/count$/.test(endpoint))return;
+    if(location.hostname!=='molmate.github.io'||location.pathname!=='/karacsonyi_jatek/')return;
+    const day=String(puzzle.label);
+    if(!/^2026-12-(0[1-9]|1[0-9]|2[0-2])$/.test(day))return;
+    const el=id=>document.getElementById(id);
+    const ui=el('stats-choice'),info=el('stats-info'),yes=el('stats-yes'),no=el('stats-no'),withdraw=el('stats-withdraw'),question=el('stats-question');
+    const storageKey='kari-statistics-consent-v1';
+    let consent=false,opened=false,started=false,finished=false;
+    const allowed=new Set(['open','start','solved','time-0-2min','time-2-5min','time-5-10min','time-10-20min','time-20plus']);
+    function send(event){
+      if(!consent||!allowed.has(event))return;
+      try{
+        const url=new URL(endpoint);
+        url.searchParams.set('p','/advent/'+day+'/'+event);
+        // No referrer, credentials, user ID, answer or free-form content.
+        setTimeout(()=>{
+          if(!consent)return;
+          try{fetch(url.toString(),{method:'GET',mode:'no-cors',credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',keepalive:true}).catch(()=>{});}catch(e){}
+        },0);
+      }catch(e){}
+    }
+    function refresh(){
+      ui.hidden=false;info.hidden=false;
+      yes.hidden=consent;no.hidden=consent;question.hidden=consent;withdraw.hidden=!consent;
+    }
+    function setConsent(value){
+      consent=value;
+      try{sessionStorage.setItem(storageKey,value?'yes':'no');}catch(e){}
+      refresh();
+      if(consent&&!opened){opened=true;send('open');}
+    }
+    yes.addEventListener('click',()=>setConsent(true));
+    no.addEventListener('click',()=>{setConsent(false);ui.hidden=true;});
+    withdraw.addEventListener('click',()=>{setConsent(false);});
+    el('stats-more').addEventListener('click',()=>{const details=info.closest('details');if(details)details.open=true;});
+    window.addEventListener('kari-stat-start',()=>{
+      if(consent&&!started&&!finished){started=true;send('start');}
+    });
+    window.addEventListener('kari-stat-solved',e=>{
+      if(!consent||finished)return;
+      finished=true;send('solved');
+      const s=Number(e.detail);
+      if(Number.isFinite(s)&&s>=0)send(s<120?'time-0-2min':s<300?'time-2-5min':s<600?'time-5-10min':s<1200?'time-10-20min':'time-20plus');
+    });
+    // Resetting or pausing the game does not create extra start/finish counts in the same page load.
+    let saved=null;try{saved=sessionStorage.getItem(storageKey);}catch(e){}
+    if(saved==='yes')setConsent(true);
+    else {refresh();if(saved==='no')ui.hidden=true;}
+    // A rejection is reversible through a separate control in the privacy details.
+    const reenable=document.createElement('button');reenable.type='button';reenable.textContent='Statisztikai választás módosítása';reenable.addEventListener('click',()=>{refresh();});info.appendChild(reenable);
+  }catch(e){}
+})();
 </script></body></html>
