@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parent
 FIRST = date(2026, 12, 1)
 LAST = date(2026, 12, 22)
 TZ = ZoneInfo("Europe/Budapest")
+RELEASE_TIME = time(19,57)
 EXPECTED = {f"{i:02d}" for i in range(2, 24)}
 LIVE_MARKER = "https://molmate.github.io/karacsonyi_jatek/advent-release.json"
 
@@ -102,7 +103,7 @@ def fill_decoys(p):
 def released_key(now):
     if now.year != 2026:
         return None
-    d=now.date() - timedelta(days=int(now.time()<time(1,0)))
+    d=now.date() - timedelta(days=int(now.time()<RELEASE_TIME))
     if d < FIRST:
         return None
     if d > LAST:
