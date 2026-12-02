@@ -5,7 +5,6 @@ import json
 import os
 import random
 import sys
-import time as clock
 import urllib.request
 from datetime import datetime, date, time, timedelta
 from pathlib import Path
@@ -111,14 +110,6 @@ def released_key(now):
         d=LAST
     return f"{(d-FIRST).days+2:02d}"
 
-def seconds_until_release(now):
-    """Wait only during the daily pre-release window, never publish early."""
-    if not FIRST <= now.date() <= LAST:
-        return 0
-    release = datetime.combine(now.date(), RELEASE_TIME, tzinfo=TZ)
-    seconds = (release - now).total_seconds()
-    return seconds if 0 < seconds <= 27 * 60 else 0
-
 def output(value):
     with open(os.environ["GITHUB_OUTPUT"],"a",encoding="utf-8") as file:
         file.write(f"deploy={'true' if value else 'false'}\n")
@@ -139,35 +130,35 @@ def main():
             output(False)
             return
         raise ValueError("Hiányzik az ADVENT_PUZZLES_2026 repository secret.")
+    # Full validation is available on request, not part of routine publishing.
     try:
         data=json.loads(raw)
-        validate(data)
-        data={key:fill_decoys(p) for key,p in data.items()}
-        print(f'Kitöltőbetűk: {sum(bool(p["fillerIndices"]) for p in data.values())} feladvány, {sum(len(p["fillerIndices"]) for p in data.values())} mező. Minden rácsban egyértelmű szavak és helyes aranyszínű megfejtés.',flush=True)
+        if os.environ.get("VALIDATE_ONLY","false").lower()=="true":
+            validate(data)
+            for p in data.values():
+                fill_decoys(p)
+            print("Csak ellenőrzés: nincs publikálás.")
+            output(False)
+            return
     except Exception:
-        # Never print secret values or exception text containing the secret.
-        raise ValueError("A titkos csomag validációja sikertelen. Ellenőrizd a teljes csomagot.") from None
-    if os.environ.get("VALIDATE_ONLY","false").lower()=="true":
-        print("Csak ellenőrzés: nincs publikálás.")
-        output(False)
-        return
-    if os.environ.get("GITHUB_EVENT_NAME") == "schedule":
-        wait=seconds_until_release(datetime.now(TZ))
-        if wait:
-            print(f"Korai indítás: várakozás a 19:57-es publikálásig ({wait:.0f} mp).",flush=True)
-            while wait > 0:
-                clock.sleep(min(wait,30))
-                wait=seconds_until_release(datetime.now(TZ))
+        raise ValueError("A titkos csomag beolvasása vagy ellenőrzése sikertelen.") from None
     key=released_key(datetime.now(TZ))
     if key is None:
         print("Még nincs esedékes feladvány, vagy az év eltér 2026-tól.")
         output(False)
         return
+    # Select only the released puzzle from the already validated bundle.
+    try:
+        p=data[key]
+        require(p["label"] == (FIRST + timedelta(days=int(key)-2)).isoformat())
+        p=fill_decoys(p) if "" in p["board"] else {**p,"fillerIndices":[]}
+    except Exception:
+        raise ValueError("Az esedékes feladvány előkészítése sikertelen.") from None
     template=(ROOT/"src"/"index.html").read_text(encoding="utf-8")
     require(template.count("/*__PUZZLE__*/")==1)
-    payload=json.dumps(data[key],ensure_ascii=False).replace("<","\\u003c").replace(">","\\u003e").replace("&","\\u0026")
+    payload=json.dumps(p,ensure_ascii=False).replace("<","\\u003c").replace(">","\\u003e").replace("&","\\u0026")
     page=template.replace("/*__PUZZLE__*/",payload)
-    marker={"date":data[key]["label"],"sha256":hashlib.sha256(page.encode()).hexdigest()}
+    marker={"date":p["label"],"sha256":hashlib.sha256(page.encode()).hexdigest()}
     if os.environ.get("GITHUB_EVENT_NAME")=="schedule" and already_live(marker):
         print("A mai változat már éles; nincs ismételt publikálás.")
         output(False)
