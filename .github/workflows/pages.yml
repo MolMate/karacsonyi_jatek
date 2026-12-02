@@ -9,8 +9,8 @@ on:
         type: boolean
         default: false
   schedule:
-    # Decemberben CET = UTC+1. Az első publikálási kísérlet 19:57.
-    - cron: '57 18 1-22 12 *'
+    # Decemberben CET = UTC+1. Az első publikálási kísérlet 19:40; továbbiak 19:47 és 19:54.
+    - cron: '40,47,54 18 1-22 12 *'
     # Esti, egymástól független tartalék indítások, nem egész órakor.
     - cron: '7,17,27,47 19 1-22 12 *'
     - cron: '17 20,21,22 1-22 12 *'

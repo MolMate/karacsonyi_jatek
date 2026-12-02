@@ -7,15 +7,17 @@ class ScheduleTests(unittest.TestCase):
         return released_key(datetime(year,12,day,hour,minute,tzinfo=TZ))
 
     def test_before_first_release(self):
-        self.assertIsNone(self.key(1,19,56))
+        self.assertIsNone(self.key(1,19,39))
 
     def test_all_release_boundaries_and_retries(self):
         for day in range(1,23):
             with self.subTest(day=day):
                 expected=f"{day+1:02d}"
                 previous=f"{day:02d}" if day>1 else None
-                self.assertEqual(self.key(day,19,56),previous)
-                self.assertEqual(self.key(day,19,57),expected)
+                self.assertEqual(self.key(day,19,39),previous)
+                self.assertEqual(self.key(day,19,40),expected)
+                for minute in (47,54):
+                    self.assertEqual(self.key(day,19,minute),expected)
                 for minute in (7,17,27,47):
                     self.assertEqual(self.key(day,20,minute),expected)
                 for hour in (21,22,23):
@@ -24,7 +26,7 @@ class ScheduleTests(unittest.TestCase):
 
     def test_previous_day_before_release(self):
         self.assertEqual(self.key(2,0,0),"02")
-        self.assertEqual(self.key(2,19,56),"02")
+        self.assertEqual(self.key(2,19,39),"02")
 
     def test_after_last_release(self):
         self.assertEqual(self.key(23,0,0),"23")

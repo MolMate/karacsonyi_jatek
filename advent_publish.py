@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parent
 FIRST = date(2026, 12, 1)
 LAST = date(2026, 12, 22)
 TZ = ZoneInfo("Europe/Budapest")
-RELEASE_TIME = time(19,57)
+RELEASE_TIME = time(19,40)
 EXPECTED = {f"{i:02d}" for i in range(2, 24)}
 LIVE_MARKER = "https://molmate.github.io/karacsonyi_jatek/advent-release.json"
 
