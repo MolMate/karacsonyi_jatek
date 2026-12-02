@@ -5,6 +5,7 @@ import json
 import os
 import random
 import sys
+import time as clock
 import urllib.request
 from datetime import datetime, date, time, timedelta
 from pathlib import Path
@@ -110,6 +111,14 @@ def released_key(now):
         d=LAST
     return f"{(d-FIRST).days+2:02d}"
 
+def seconds_until_release(now):
+    """Wait only during the daily pre-release window, never publish early."""
+    if not FIRST <= now.date() <= LAST:
+        return 0
+    release = datetime.combine(now.date(), RELEASE_TIME, tzinfo=TZ)
+    seconds = (release - now).total_seconds()
+    return seconds if 0 < seconds <= 27 * 60 else 0
+
 def output(value):
     with open(os.environ["GITHUB_OUTPUT"],"a",encoding="utf-8") as file:
         file.write(f"deploy={'true' if value else 'false'}\n")
@@ -142,6 +151,13 @@ def main():
         print("Csak ellenőrzés: nincs publikálás.")
         output(False)
         return
+    if os.environ.get("GITHUB_EVENT_NAME") == "schedule":
+        wait=seconds_until_release(datetime.now(TZ))
+        if wait:
+            print(f"Korai indítás: várakozás a 19:57-es publikálásig ({wait:.0f} mp).",flush=True)
+            while wait > 0:
+                clock.sleep(min(wait,30))
+                wait=seconds_until_release(datetime.now(TZ))
     key=released_key(datetime.now(TZ))
     if key is None:
         print("Még nincs esedékes feladvány, vagy az év eltér 2026-tól.")

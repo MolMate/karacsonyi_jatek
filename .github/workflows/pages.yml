@@ -9,9 +9,11 @@ on:
         type: boolean
         default: false
   schedule:
-    # Decemberben 18:57 / 19:00 / 19:05 UTC = 19:57 / 20:00 / 20:05 CET.
-    - cron: '57 18 1-22 12 *'
-    - cron: '0,5 19 1-22 12 *'
+    # Korai indítás: 19:37 és 19:47 CET; a program 19:57-ig vár.
+    # Fő időpont: 19:57 CET; tartalékok 20:05, 20:13, 20:23, 20:33, 20:43, 20:53, 21:13 CET.
+    - cron: '37,47,57 18 1-22 12 *'
+    - cron: '5,13,23,33,43,53 19 1-22 12 *'
+    - cron: '13 20 1-22 12 *'
 permissions:
   contents: read
   pages: write
@@ -23,7 +25,7 @@ jobs:
   build:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 35
     outputs:
       deploy: ${{ steps.prepare.outputs.deploy }}
     steps:
