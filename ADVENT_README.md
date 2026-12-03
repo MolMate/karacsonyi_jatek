@@ -8,3 +8,8 @@ A napi játékot az `advent_publish.py` készíti elő a `ADVENT_PUZZLES_2026` n
 ## Biztonságos helyi tesztelés
 
 A `preview.py` a titkos csomag helyi példányából tetszőleges napi feladványt megjelenít a `http://127.0.0.1:8000/` címen. Példa: `python preview.py --bundle "C:\\Users\\Nev\\Downloads\\ADVENT_PUZZLES_2026_javitott_Petofi.txt" --day 14`. A fájl maradjon a repositoryn kívül. A program ideiglenes mappában készíti a HTML-t, kizárólag helyi interfészen szolgáltat, és Ctrl+C leállítja. Nem ír GitHubra, nem publikál és nem módosítja az éles játékmentést. A `develop` vagy feature branch helyi tesztelése után merge a `main` branchbe; a Pages workflow csak a `main` branchből fut. A nyilvános repositoryba és tesztartefaktumokba ne kerüljön jövőbeli feladvány.
+
+
+## Időzített indító
+
+Az `.github/workflows/advent-schedule.yml` önálló workflow, amely a `.github/workflows/pages.yml` újrahasználható publikáló workflow-t hívja. Az időzítés kizárólag az új indítóban található; a kézi és push alapú publikálás továbbra is a pages.yml-ben érhető el. A Secret csak a publikáló workflow-nak kerül átadásra. A külön indító új GitHub workflow-azonosítót kap, így az időzített események regisztrációja önállóan vizsgálható. A GitHub Actions ütemezésétől független tartalék indításhoz a pages.yml workflow_dispatch REST végpontja használható.
